@@ -1,0 +1,5 @@
+html, body { margin: 0; padding: 0; background: #f4f4f4; }
+main { display: flex; justify-content: center; padding-top: 40px; }
+canvas { display: block; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15); }
+.back { position: fixed; top: 10px; left: 14px; font: 14px system-ui, sans-serif; color: #555; text-decoration: none; }
+.back:hover { color: #000; }

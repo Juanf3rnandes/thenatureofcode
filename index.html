@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>The Nature of Code — Sketches</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #222; }
+      h1 { margin-bottom: 4px; }
+      .sub { color: #666; margin-top: 0; }
+      h2 { font-size: 1.05rem; margin: 28px 0 6px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+      ul { margin: 0; padding-left: 20px; }
+      li { margin: 4px 0; }
+      a { color: #0b5cad; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .empty { color: #999; font-size: 0.9rem; }
+      code { background: #f2f2f2; padding: 1px 5px; border-radius: 3px; }
+    </style>
+  </head>
+  <body>
+    <h1>The Nature of Code</h1>
+    <p class="sub">Crie um sketch novo com <code>npm run new -- 01-vetores exemplo-1.2</code></p>
+    <div id="list"></div>
+    <script type="module">
+      const chapters = await (await fetch('/__sketches.json')).json();
+      const list = document.getElementById('list');
+      for (const { chapter, sketches } of chapters) {
+        const h2 = document.createElement('h2');
+        h2.textContent = chapter;
+        list.append(h2);
+        if (!sketches.length) {
+          list.insertAdjacentHTML('beforeend', '<p class="empty">nenhum sketch ainda</p>');
+          continue;
+        }
+        const ul = document.createElement('ul');
+        for (const s of sketches) {
+          ul.insertAdjacentHTML('beforeend', `<li><a href="/sketches/${chapter}/${s}/">${s}</a></li>`);
+        }
+        list.append(ul);
+      }
+    </script>
+  </body>
+</html>

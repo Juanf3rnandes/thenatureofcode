@@ -1,0 +1,9 @@
+{
+  // Autocomplete do p5 (modo global) no VS Code para os sketches
+  "compilerOptions": {
+    "target": "ES2022",
+    "checkJs": false,
+    "types": []
+  },
+  "include": ["sketches/**/*.js", "node_modules/@types/p5/global.d.ts"]
+}

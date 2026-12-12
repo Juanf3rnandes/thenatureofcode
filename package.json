@@ -1,0 +1,17 @@
+{
+  "name": "the-nature-of-code",
+  "version": "1.0.0",
+  "description": "Estudos do livro The Nature of Code (p5.js)",
+  "scripts": {
+    "dev": "vite",
+    "new": "node scripts/new.js"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/p5": "^1.7.7",
+    "matter-js": "^0.20.0",
+    "p5": "^1.11.13",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}
