@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random walk em grafos: andar ao acaso para medir importância</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #FFFFFF; --subtle: #F5F7F9;
+    --ink: #1B2632; --body: #263444; --muted: #4A5D72; --faint: #677A8E;
+    --line: #E3E8ED; --line2: #CBD3DB;
+    --sand-bg: #FCFAF7; --sand-bd: #E6D5C1; --sand-tx: #5B4630; --sand: #C9A96E;
+    --purple: #5A4BD1; --purple-bg: #ECEAFB;
+    --ok: #2F8A5B; --ok-bg: #E3F3EA; --bad: #B83A31; --bad-bg: #FBE6E3;
+    --blue: #3767A8; --amber: #B87A12; --green: #2F8A5B; --teal: #0E7C86; --sandc: #8A6A3F;
+    --r: 4px;
+    --sans: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --head: "Oxanium", "Onest", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--body); font: 400 16.5px/1.65 var(--sans); }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }
+  h1, h2, h3 { color: var(--ink); letter-spacing: -0.03em; text-wrap: balance; line-height: 1.2; }
+  h1 { font-weight: 700; font-size: clamp(24px, 3.4vw, 30px); margin: 0 0 10px; }
+  h2 { font-weight: 600; font-size: 20px; margin: 6px 0 12px; }
+  h3 { font-weight: 600; font-size: 16.5px; margin: 22px 0 6px; }
+  .promise { color: var(--muted); font-size: 18px; margin: 0 0 28px; }
+  p { margin: 0 0 14px; }
+  section { margin-top: 52px; }
+  .sh { display: flex; align-items: center; gap: 10px; font: 600 12px var(--head); text-transform: uppercase; letter-spacing: .08em; }
+  .sh .ic { width: 26px; height: 26px; border-radius: var(--r); display: grid; place-items: center; background: color-mix(in srgb, currentColor 12%, transparent); }
+  .sh .ic svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .c-blue { color: var(--blue); } .c-amber { color: var(--amber); } .c-purple { color: var(--purple); }
+  .c-green { color: var(--green); } .c-teal { color: var(--teal); } .c-sand { color: var(--sandc); } .c-red { color: var(--bad); }
+  code, .mono { font-family: var(--mono); font-size: .9em; font-variant-numeric: tabular-nums; }
+  p code, li code, td code { background: var(--subtle); border: 1px solid var(--line); border-radius: var(--r); padding: 0 4px; }
+  pre { background: #0F161E; color: #D9DFE5; border-radius: var(--r); padding: 16px 18px; overflow-x: auto; font: 400 13.5px/1.6 var(--mono); margin: 0 0 16px; }
+  pre .cm { color: #7F8EA0; } pre .k { color: #9DB8E0; } pre .hl { color: #E6C98F; }
+  figure { margin: 18px 0 22px; border: 1px solid var(--line); border-radius: var(--r); padding: 12px; background: var(--bg); }
+  figure svg { display: block; width: 100%; height: auto; }
+  .key { background: var(--sand-bg); border: 1px solid var(--sand-bd); border-radius: var(--r); padding: 16px 18px; margin: 20px 0; }
+  .key h3 { color: var(--sand-tx); margin: 0 0 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .key p:last-child { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 15px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  tr.bad td { color: var(--bad); }
+  tr.ok td { color: var(--ok); }
+  ol.steps { padding-left: 22px; } ol.steps li { margin-bottom: 6px; }
+  /* demo */
+  .demo { border: 1px solid var(--line2); border-radius: var(--r); padding: 14px; margin: 18px 0 24px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  button, select { font: 500 14px var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line2); border-radius: var(--r); padding: 7px 12px; cursor: pointer; }
+  button:hover, select:hover { background: var(--subtle); }
+  button:focus-visible, select:focus-visible { outline: 2px solid #3767A8; outline-offset: 2px; }
+  .stat { font: 400 13px var(--mono); color: var(--muted); margin-left: auto; }
+  .bars { display: grid; grid-template-columns: 78px 1fr 56px; gap: 4px 10px; align-items: center; font-size: 14px; margin-top: 10px; }
+  .bar { height: 12px; background: var(--subtle); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--sand); }
+  .bars .pct { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+  /* terms */
+  dl.terms { margin: 0; }
+  dl.terms > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  dl.terms dt { color: var(--purple); font-weight: 600; display: inline; }
+  dl.terms dd { display: inline; margin: 0; }
+  dl.terms .avoid { display: block; color: var(--faint); font-size: 14px; }
+  /* check */
+  .q { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin: 14px 0; }
+  .q > p { color: var(--ink); font-weight: 500; }
+  .opt { display: block; width: 100%; text-align: left; margin: 6px 0; font-weight: 400; }
+  .opt.right { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  .opt.wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+  .why { display: none; margin-top: 8px; padding: 10px 12px; background: var(--subtle); border: 1px solid var(--line); border-radius: var(--r); font-size: 15px; }
+  .q.answered .why { display: block; }
+  .sources li { margin-bottom: 8px; }
+  .next { display: inline-block; font: 500 12px var(--sans); color: var(--sand-tx); background: var(--sand-bg); border: 1px solid var(--sand-bd); border-radius: var(--r); padding: 0 6px; margin-left: 6px; }
+  a { color: var(--blue); }
+  @media print {
+    .why { display: block !important; }
+    .controls { display: none; }
+    section { break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Random walk em grafos: andar ao acaso para medir importância</h1>
+<p class="promise">Pegue o <code>Walker</code> do capítulo 0 do Nature of Code, solte ele numa rede de páginas em vez de num canvas, e conte onde ele passa mais tempo. Esse contador é a ideia por trás do PageRank e de muitos sistemas de recomendação.</p>
+
+<!-- MAP -->
+<figure aria-label="Mapa: onde o random walk em grafos se encaixa">
+<svg viewBox="0 0 720 170" role="img">
+  <defs>
+    <marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3767A8"/></marker>
+    <marker id="aS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C9A96E"/></marker>
+  </defs>
+  <rect x="10" y="55" width="140" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="80" y="80" text-anchor="middle" font-family="Onest,sans-serif" font-size="14" font-weight="600" fill="#1B2632">Grafo</text>
+  <text x="80" y="98" text-anchor="middle" font-family="Onest,sans-serif" font-size="12" fill="#4A5D72">páginas + links</text>
+
+  <rect x="200" y="40" width="200" height="86" rx="4" fill="#FCFAF7" stroke="#C9A96E" stroke-width="2"/>
+  <text x="300" y="72" text-anchor="middle" font-family="Onest,sans-serif" font-size="15" font-weight="600" fill="#5B4630">Random walk</text>
+  <text x="300" y="92" text-anchor="middle" font-family="Onest,sans-serif" font-size="12" fill="#5B4630">pula para um vizinho ao acaso</text>
+  <text x="300" y="110" text-anchor="middle" font-family="Onest,sans-serif" font-size="12" fill="#5B4630">às vezes, recomeça (restart)</text>
+
+  <rect x="450" y="55" width="110" height="56" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="505" y="80" text-anchor="middle" font-family="Onest,sans-serif" font-size="14" font-weight="600" fill="#1B2632">Contador</text>
+  <text x="505" y="98" text-anchor="middle" font-family="Onest,sans-serif" font-size="12" fill="#4A5D72">visitas por nó</text>
+
+  <rect x="606" y="18" width="104" height="52" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="658" y="49" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="600" fill="#1B2632">Ranking</text>
+  <rect x="606" y="96" width="104" height="52" rx="4" fill="#F5F7F9" stroke="#CBD3DB"/>
+  <text x="658" y="127" text-anchor="middle" font-family="Onest,sans-serif" font-size="13" font-weight="600" fill="#1B2632">Recomendação</text>
+
+  <line x1="150" y1="83" x2="196" y2="83" stroke="#3767A8" stroke-width="2" marker-end="url(#aB)"/>
+  <line x1="400" y1="83" x2="446" y2="83" stroke="#3767A8" stroke-width="2" marker-end="url(#aB)"/>
+  <path d="M560,74 L602,50" stroke="#C9A96E" stroke-width="2" fill="none" marker-end="url(#aS)"/>
+  <path d="M560,92 L602,116" stroke="#C9A96E" stroke-width="2" fill="none" marker-end="url(#aS)"/>
+</svg>
+</figure>
+
+<!-- RUNG 1 -->
+<section>
+  <div class="sh c-blue"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span>Cenário</div>
+  <h2>Do canvas para uma rede de páginas</h2>
+  <p>No Nature of Code, um <em>random walk</em> é “um caminho definido como uma série de passos aleatórios”. O seu <code>Walker</code> guarda um <code>x</code> e um <code>y</code>, e a cada frame soma um valor aleatório a eles:</p>
+<pre><span class="k">step</span>() {
+  <span class="k">this</span>.x += random(-1, 1);   <span class="cm">// passo aleatório no espaço contínuo</span>
+  <span class="k">this</span>.y += random(-1, 1);
+}</pre>
+  <p>Agora troque o canvas por um <strong>grafo</strong>: um conjunto de coisas (nós) ligadas por setas (arestas). Nesta lição o grafo é um pequeno site com 8 páginas. Cada seta é um link de uma página para outra.</p>
+  <figure aria-label="Grafo de exemplo com 8 páginas">
+    <svg id="g-scenario" viewBox="0 0 720 400" role="img"></svg>
+  </figure>
+  <p>Você quer responder duas perguntas, como faria um buscador ou uma aba de “veja também”:</p>
+  <ol class="steps">
+    <li><strong>Ranking:</strong> qual página é a mais importante do site?</li>
+    <li><strong>Relacionadas:</strong> quem está lendo o <code>Fórum</code>, que outras páginas deveria ver?</li>
+  </ol>
+</section>
+
+<!-- RUNG 2 -->
+<section>
+  <div class="sh c-red"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg></span>O que quebra</div>
+  <h2>A solução óbvia: contar links que chegam</h2>
+  <p>A primeira ideia de todo dev é: “a página mais importante é a que mais recebe links”. Um <code>reduce</code> resolve. Contando as setas que chegam em cada página:</p>
+  <figure aria-label="Contagem de links que chegam em cada página">
+    <svg id="g-indeg" viewBox="0 0 720 400" role="img"></svg>
+  </figure>
+  <table>
+    <tr><th>Página</th><th class="n">Links que chegam</th><th>Quem manda esses links</th></tr>
+    <tr><td><code>Docs</code></td><td class="n">3</td><td>Tutorial, Fórum, Blog</td></tr>
+    <tr class="bad"><td><code>Promo</code></td><td class="n">3</td><td>S1, S2, S3 (páginas que ninguém linka)</td></tr>
+    <tr><td><code>Tutorial</code>, <code>Fórum</code>, <code>Blog</code></td><td class="n">2</td><td>—</td></tr>
+  </table>
+  <p><code>Docs</code> e <code>Promo</code> empatam. Só que <code>Promo</code> ganhou seus 3 links de três páginas de spam criadas só para isso. Se o ranking for “contar links”, qualquer um sobe para o topo criando páginas vazias que apontam para si.</p>
+  <p>A segunda pergunta também falha. “Páginas relacionadas ao Fórum” por contagem direta seriam só <code>Docs</code> e <code>Blog</code> (para onde ele linka). O <code>Tutorial</code>, a dois cliques de distância e claramente do mesmo assunto, fica de fora.</p>
+</section>
+
+<!-- RUNG 3 -->
+<section>
+  <div class="sh c-amber"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>Por que quebra</div>
+  <h2>Um link vale o que vale quem o dá</h2>
+  <p>Contar links trata todo link como igual. Mas um link do <code>Docs</code>, que muita gente visita, deveria valer mais que um link do <code>S1</code>, que ninguém visita. E a contagem só olha um passo: não enxerga o caminho <code>Fórum → Blog → Tutorial</code>.</p>
+  <p>O artigo escreve a regra certa como uma fórmula (equação 24). Em palavras:</p>
+  <div class="key">
+    <h3>A regra recursiva</h3>
+    <p>A importância de uma página é a soma de um pedaço da importância de cada página que linka para ela. Cada página divide a sua importância em partes iguais entre os links que ela tem.</p>
+  </div>
+  <p>Só que isso é uma galinha-e-ovo: para saber a importância do <code>Docs</code> eu preciso da importância do <code>Blog</code>, que depende do <code>Fórum</code>, que depende do <code>Docs</code>… A regra está certa, mas não diz por onde começar.</p>
+</section>
+
+<!-- RUNG 4 -->
+<section>
+  <div class="sh c-purple"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg></span>O nome</div>
+  <h2>Random walk em grafo</h2>
+  <p>A saída é parar de calcular e <strong>simular</strong>. Coloque um <code>Walker</code> numa página. A cada passo ele escolhe um dos links da página atual ao acaso e vai para lá. É o mesmo <code>step()</code> do Nature of Code, só que o “espaço” agora são os nós do grafo:</p>
+<pre><span class="k">step</span>() {
+  <span class="k">const</span> links = grafo[<span class="k">this</span>.pagina];        <span class="cm">// ex.: Fórum → ['Docs', 'Blog']</span>
+  <span class="k">this</span>.pagina = random(links);            <span class="cm">// cada link tem chance 1/links.length</span>
+  visitas[<span class="k">this</span>.pagina]++;
+}</pre>
+  <p>Esse processo tem nome: <strong>random walk em grafo</strong> (passeio aleatório). A chance de ir de uma página para outra se chama <strong>probabilidade de transição</strong>. No exemplo, do <code>Fórum</code> o walker vai para <code>Docs</code> com 1/2 e para <code>Blog</code> com 1/2. O artigo define exatamente assim (equação 4): o peso do link dividido pela soma dos pesos dos links que saem do nó.</p>
+  <p>Depois de muitos passos, a fração de tempo que o walker passou em cada página para de mudar. Essa fração estável é a <strong>distribuição estacionária</strong>, e o artigo mostra que, num grafo de páginas web, ela é o <strong>PageRank</strong>: “a importância de um nó é a probabilidade de o walker estar nele depois de passos suficientes”.</p>
+  <p>Repare que o walker resolve a galinha-e-ovo sozinho: ele passa por uma página importante com frequência, e por isso segue os links dela com frequência, dando mais visitas para quem ela linka. A regra recursiva sai de graça de um <code>for</code>.</p>
+</section>
+
+<!-- RUNG 5 -->
+<section>
+  <div class="sh c-green"><span class="ic"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>Como resolve</div>
+  <h2>Contar visitas, com um botão de recomeço</h2>
+  <p>Na prática falta uma peça. Num walk puro, o walker que entra no ciclo <code>Docs / Tutorial / Fórum / Blog</code> nunca mais sai: as páginas S1, S2, S3 e Promo ficam com 0 visitas para sempre, e uma página sem links de saída prenderia o walker. A correção é o <strong>restart</strong>: a cada passo, com uma pequena chance (aqui 15%), o walker para de seguir links e salta para um ponto de partida.</p>
+  <p>Para onde ele salta decide qual pergunta você está respondendo. O artigo apresenta isso como duas variantes da mesma fórmula (equações 26 e 27):</p>
+  <table>
+    <tr><th>Variante</th><th>Restart vai para…</th><th>Responde</th></tr>
+    <tr><td>PageRank</td><td>qualquer página, ao acaso</td><td>Ranking global</td></tr>
+    <tr><td>Random walk with restart (RWR)</td><td>sempre a mesma página (ex.: <code>Fórum</code>)</td><td>“Relacionadas a…”, recomendação</td></tr>
+  </table>
+  <p>Rode as duas abaixo. As barras mostram a fração das visitas de cada página.</p>
+
+  <div class="demo">
+    <div class="controls">
+      <button id="play">▶ Rodar</button>
+      <button id="fast">+1000 passos</button>
+      <select id="mode" aria-label="Modo do walk">
+        <option value="global">Restart: página aleatória (PageRank)</option>
+        <option value="Fórum">Restart: sempre no Fórum (RWR)</option>
+        <option value="none">Sem restart</option>
+      </select>
+      <button id="reset">Zerar</button>
+      <span class="stat" id="stat">0 passos</span>
+    </div>
+    <svg id="g-demo" viewBox="0 0 720 400" role="img" aria-label="Simulação do walker no grafo"></svg>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  <p>Com muitos passos, os números convergem para estes (calculados com restart de 15%):</p>
+  <table>
+    <tr><th>Página</th><th class="n">Links que chegam</th><th class="n">PageRank</th><th class="n">RWR a partir do Fórum</th></tr>
+    <tr class="ok"><td><code>Docs</code></td><td class="n">3</td><td class="n">27,5%</td><td class="n">29,8%</td></tr>
+    <tr><td><code>Fórum</code></td><td class="n">2</td><td class="n">22,4%</td><td class="n">35,8%</td></tr>
+    <tr><td><code>Tutorial</code></td><td class="n">2</td><td class="n">20,8%</td><td class="n">19,1%</td></tr>
+    <tr><td><code>Blog</code></td><td class="n">2</td><td class="n">17,0%</td><td class="n">15,2%</td></tr>
+    <tr class="bad"><td><code>Promo</code></td><td class="n">3</td><td class="n">6,7%</td><td class="n">0,0%</td></tr>
+    <tr><td><code>S1</code>, <code>S2</code>, <code>S3</code></td><td class="n">0</td><td class="n">1,9% cada</td><td class="n">0,0%</td></tr>
+  </table>
+
+  <h3>O que cada peça resolveu</h3>
+  <ol class="steps">
+    <li><strong>Seguir links ao acaso</strong> remove o “todo link vale igual”: o <code>Promo</code> tem os mesmos 3 links do <code>Docs</code> mas fica com 6,7% contra 27,5%, porque as páginas que o linkam quase nunca são visitadas.</li>
+    <li><strong>Contar visitas ao longo de muitos passos</strong> remove a galinha-e-ovo: ninguém precisou resolver a fórmula recursiva, o loop chegou nela.</li>
+    <li><strong>Restart aleatório</strong> remove o walker preso: toda página recebe alguma visita.</li>
+    <li><strong>Restart sempre no mesmo nó</strong> remove o “só olho um passo”: o <code>Tutorial</code>, a dois cliques do Fórum, aparece com 19,1%, enquanto a fazenda de spam cai para zero.</li>
+  </ol>
+
+  <div class="key">
+    <h3>Ideia central</h3>
+    <p>Em vez de calcular a importância de cada nó, solte um andarilho aleatório no grafo e conte onde ele passa mais tempo. Recomeçar sempre do mesmo nó transforma o mesmo contador em “o que está perto daqui”.</p>
+  </div>
+
+  <h3>Onde isso aparece e qual é o custo</h3>
+  <p>O artigo lista usos reais da mesma ideia: recomendar produtos e filmes (grafo cliente–produto), prever quem vai se conectar com quem numa rede social, separar objetos numa imagem (cada pixel é um nó) e o DeepWalk, que trata cada caminho do walker como uma “frase” de nós para treinar embeddings, do jeito que o Word2Vec trata frases de palavras.</p>
+  <p>O preço aparece em grafos gigantes. Segundo a seção de problemas em aberto, os métodos exatos crescem pelo menos com o quadrado do número de nós, e quase todos supõem que o grafo inteiro cabe na memória. As saídas estudadas são aproximar em vez de calcular exato e dividir o grafo em pedaços.</p>
+</section>
+
+<!-- TERMS -->
+<section>
+  <div class="sh c-purple"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg></span>Termos</div>
+  <h2>Vocabulário da lição</h2>
+  <dl class="terms">
+    <div><dt>Grafo</dt> <dd>— um conjunto de nós ligados por arestas; aqui, páginas ligadas por links.</dd></div>
+    <div><dt>Nó</dt> <dd>— um item do grafo: uma página, um usuário, um produto, um pixel.<span class="avoid">Evite: “ponto”, “elemento” (vagos demais).</span></dd></div>
+    <div><dt>Aresta</dt> <dd>— uma ligação entre dois nós; se tem direção (A → B), o grafo é dirigido.<span class="avoid">Evite: “conexão” quando a direção importa.</span></dd></div>
+    <div><dt>Random walk</dt> <dd>— um caminho feito de passos aleatórios; num grafo, cada passo vai para um vizinho escolhido ao acaso.<span class="avoid">Evite: “busca aleatória” (não procura nada, só anda).</span></dd></div>
+    <div><dt>Probabilidade de transição</dt> <dd>— a chance de ir do nó atual para um nó específico no próximo passo; sem pesos, 1 dividido pelo número de links que saem.</dd></div>
+    <div><dt>Distribuição estacionária</dt> <dd>— a fração de tempo que o walker passa em cada nó depois de passos suficientes, quando ela para de mudar.<span class="avoid">Evite: “média das visitas” (é o limite, não uma média de poucos passos).</span></dd></div>
+    <div><dt>PageRank</dt> <dd>— a distribuição estacionária de um random walk sobre páginas web, usada como nota de importância.</dd></div>
+    <div><dt>Restart</dt> <dd>— a regra que, a cada passo e com uma pequena chance, faz o walker saltar para um ponto de partida em vez de seguir um link.<span class="avoid">Evite: “teleporte” sem dizer para onde.</span></dd></div>
+    <div><dt>Random walk with restart (RWR)</dt> <dd>— random walk cujo restart volta sempre ao mesmo nó; as visitas medem proximidade a esse nó.<span class="avoid">Evite: “PageRank pessoal” como sinônimo exato (é a mesma família, com vetor de restart diferente).</span></dd></div>
+    <div><dt>Proximidade</dt> <dd>— quão “perto” um nó está de outro considerando todos os caminhos, não só o link direto.<span class="avoid">Evite: “distância” (o menor caminho ignora quantos caminhos existem).</span></dd></div>
+  </dl>
+</section>
+
+<!-- CHECK -->
+<section>
+  <div class="sh c-teal"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17v.5"/></svg></span>Teste</div>
+  <h2>Aplique em casos novos</h2>
+
+  <div class="q">
+    <p>1. Você cria uma página <code>Wiki</code> que recebe um único link, vindo do <code>Docs</code>. Outra página, <code>Cupons</code>, recebe 10 links, todos de páginas que ninguém linka. Qual o PageRank tende a pôr mais alto?</p>
+    <button class="opt" data-ok="1">Wiki</button>
+    <button class="opt">Cupons</button>
+    <button class="opt">Empatam, porque PageRank ignora a quantidade de links</button>
+    <div class="why">O walker passa muito pelo <code>Docs</code> (27,5% no exemplo) e segue seus links com frequência, então a <code>Wiki</code> herda uma boa parte disso. As 10 páginas que apontam para <code>Cupons</code> só recebem visitas por restart aleatório, então o pedaço que elas repassam é pequeno. Quantidade de links conta, mas pesa menos que a importância de quem linka.</div>
+  </div>
+
+  <div class="q">
+    <p>2. Uma página <code>PDF</code> não tem nenhum link de saída. O que acontece com um random walk <em>sem restart</em> que chega nela?</p>
+    <button class="opt">Ele volta para a página anterior</button>
+    <button class="opt" data-ok="1">Ele fica sem para onde ir: o walk trava ou fica preso ali</button>
+    <button class="opt">Nada, o PDF simplesmente recebe 0 visitas</button>
+    <div class="why">O <code>step()</code> faz <code>random(links)</code> numa lista vazia. Sem uma regra extra o walker não tem próximo passo. O restart resolve: dali ele salta para o ponto de partida e continua.</div>
+  </div>
+
+  <div class="q">
+    <p>3. Num app de música, o grafo liga usuários às músicas que ouviram. Você quer recomendar músicas para a Ana. Para onde o restart deve levar o walker?</p>
+    <button class="opt">Para uma música aleatória</button>
+    <button class="opt" data-ok="1">Sempre para o nó da Ana</button>
+    <button class="opt">Para a música mais tocada do app</button>
+    <div class="why">Isso é random walk with restart: voltando sempre para a Ana, o walker passa mais tempo nas músicas a poucos passos dela (o que ela ouviu, o que pessoas parecidas ouviram). Restart aleatório daria o ranking global, igual para todo mundo.</div>
+  </div>
+
+  <div class="q">
+    <p>4. No RWR a partir do <code>Fórum</code>, você aumenta a chance de restart de 15% para 90%. O que muda nas recomendações?</p>
+    <button class="opt">Nada, a chance só muda a velocidade de convergência</button>
+    <button class="opt">Elas ficam iguais ao PageRank global</button>
+    <button class="opt" data-ok="1">Elas ficam presas aos vizinhos diretos do Fórum</button>
+    <div class="why">Com 90% de restart o walker quase nunca dá dois passos seguidos, então quase só os vizinhos imediatos recebem visitas: <code>Docs</code> fica com 4,8%, <code>Blog</code> com 4,5% e o <code>Tutorial</code> cai de 19,1% para 0,5%. Com restart perto de zero acontece o oposto: o ponto de partida é esquecido e a personalização se perde. O valor do restart controla o quão longe a recomendação “enxerga”.</div>
+  </div>
+
+  <div class="q">
+    <p>5. Você quer rodar isso no grafo de 2 bilhões de páginas. Segundo o artigo, qual é o principal obstáculo?</p>
+    <button class="opt" data-ok="1">Tempo de cálculo e memória: o grafo não cabe na RAM e os métodos exatos são caros</button>
+    <button class="opt">O walker para de convergir em grafos grandes</button>
+    <button class="opt">Probabilidade de transição não funciona com links dirigidos</button>
+    <div class="why">A seção V do artigo aponta velocidade (métodos de pelo menos ordem n²) e volume de memória (supor que o grafo inteiro cabe na memória) como problemas em aberto. As saídas estudadas são aproximação e particionar o grafo.</div>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section>
+  <div class="sh c-sand"><span class="ic"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>Fontes</div>
+  <h2>Onde isso foi tirado</h2>
+  <ul class="sources">
+    <li>Xia, Liu, Nie, Fu, Wan, Kong. <a href="https://arxiv.org/abs/2008.03639">Random Walks: A Review of Algorithms and Applications</a>. IEEE TETCI, 2019 (arXiv 2008.03639). Seções II-A (probabilidade de transição), III-A (PageRank, personalized PageRank, RWR), IV (aplicações) e V (problemas em aberto). <span class="next">Leia a seguir: seção III-A e IV-F (DeepWalk e node2vec)</span></li>
+    <li>Daniel Shiffman. <a href="https://natureofcode.com/random/">The Nature of Code, capítulo 0: Randomness</a>. Definição de random walk e a classe <code>Walker</code>.</li>
+  </ul>
+  <p style="color:var(--faint);font-size:14px">Os números das tabelas foram calculados para este grafo de exemplo, com restart de 15% (um valor escolhido para a lição).</p>
+</section>
+
+</main>
+
+<script>
+// ---------- grafo do exemplo ----------
+const NODES = {
+  'Docs':     { x: 300, y: 50 },
+  'Tutorial': { x: 120, y: 175 },
+  'Fórum':    { x: 480, y: 175 },
+  'Blog':     { x: 300, y: 300 },
+  'Promo':    { x: 520, y: 360 },
+  'S1':       { x: 660, y: 230, spam: true },
+  'S2':       { x: 670, y: 310, spam: true },
+  'S3':       { x: 660, y: 385, spam: true },
+};
+const LINKS = {
+  'Docs': ['Tutorial', 'Fórum'],
+  'Tutorial': ['Docs', 'Fórum'],
+  'Fórum': ['Docs', 'Blog'],
+  'Blog': ['Docs', 'Tutorial'],
+  'Promo': ['Blog'],
+  'S1': ['Promo'], 'S2': ['Promo'], 'S3': ['Promo'],
+};
+const NAMES = Object.keys(NODES);
+const W = 92, H = 34;
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+function boxEdge(cx, cy, tx, ty, pad) {
+  const dx = tx - cx, dy = ty - cy;
+  const t = Math.min((W / 2 + pad) / Math.abs(dx || 1e-9), (H / 2 + pad) / Math.abs(dy || 1e-9));
+  return [cx + dx * t, cy + dy * t];
+}
+
+function drawGraph(svg, opts = {}) {
+  const defs = el('defs', {}, svg);
+  const m = el('marker', { id: svg.id + '-a', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs);
+  el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#8A9AAB' }, m);
+  const mr = el('marker', { id: svg.id + '-r', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs);
+  el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#B83A31' }, mr);
+  const indeg = {}; NAMES.forEach(n => indeg[n] = 0);
+  for (const [a, outs] of Object.entries(LINKS)) for (const b of outs) {
+    indeg[b]++;
+    const A = NODES[a], B = NODES[b];
+    // curva leve para separar idas e voltas
+    const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy);
+    const cx = mx + (-dy / len) * 22, cy = my + (dx / len) * 22;
+    const [sx, sy] = boxEdge(A.x, A.y, cx, cy, 2);
+    const [ex, ey] = boxEdge(B.x, B.y, cx, cy, 4);
+    const spam = NODES[a].spam;
+    el('path', { d: `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, fill: 'none', stroke: spam ? '#B83A31' : '#8A9AAB', 'stroke-width': 1.6, 'marker-end': `url(#${svg.id}-${spam ? 'r' : 'a'})` }, svg);
+  }
+  const groups = {};
+  for (const n of NAMES) {
+    const N = NODES[n];
+    const g = el('g', {}, svg);
+    const r = el('rect', { x: N.x - W / 2, y: N.y - H / 2, width: W, height: H, rx: 4,
+      fill: N.spam ? '#FBE6E3' : '#F5F7F9', stroke: N.spam ? '#B83A31' : '#CBD3DB' }, g);
+    const t = el('text', { x: N.x, y: N.y + 5, 'text-anchor': 'middle', 'font-family': 'Onest,sans-serif', 'font-size': 14, 'font-weight': 500, fill: N.spam ? '#B83A31' : '#1B2632' }, g);
+    t.textContent = n;
+    if (opts.indeg) {
+      const bx = N.x + W / 2 - 4, by = N.y - H / 2 - 4;
+      const hi = n === 'Docs' || n === 'Promo';
+      el('rect', { x: bx - 13, y: by - 11, width: 26, height: 22, rx: 4, fill: hi ? (n === 'Promo' ? '#FBE6E3' : '#FCFAF7') : '#FFFFFF', stroke: hi ? (n === 'Promo' ? '#B83A31' : '#C9A96E') : '#CBD3DB' }, g);
+      const bt = el('text', { x: bx, y: by + 5, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 13, fill: '#1B2632' }, g);
+      bt.textContent = indeg[n];
+    }
+    groups[n] = r;
+  }
+  return groups;
+}
+
+drawGraph(document.getElementById('g-scenario'));
+drawGraph(document.getElementById('g-indeg'), { indeg: true });
+
+// ---------- simulação ----------
+const svg = document.getElementById('g-demo');
+const rects = drawGraph(svg);
+const walkerDot = el('circle', { r: 9, fill: '#3767A8', stroke: '#fff', 'stroke-width': 2 }, svg);
+const barsEl = document.getElementById('bars');
+const barRefs = {};
+for (const n of NAMES) {
+  const lab = document.createElement('span'); lab.textContent = n; lab.className = 'mono';
+  const bar = document.createElement('div'); bar.className = 'bar'; const i = document.createElement('i'); bar.appendChild(i);
+  const pct = document.createElement('span'); pct.className = 'pct'; pct.textContent = '0%';
+  barsEl.append(lab, bar, pct); barRefs[n] = { i, pct };
+}
+
+const RESTART = 0.15;
+let cur, visits, steps, running = false, timer = null;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const mode = () => document.getElementById('mode').value;
+function startNode() { const m = mode(); return m === 'global' || m === 'none' ? pick(NAMES) : m; }
+
+function reset() {
+  visits = {}; NAMES.forEach(n => visits[n] = 0);
+  steps = 0; cur = startNode(); visits[cur]++;
+  render();
+}
+function step() {
+  const m = mode();
+  const outs = LINKS[cur];
+  if (m !== 'none' && Math.random() < RESTART) cur = startNode();
+  else if (outs.length) cur = pick(outs);
+  visits[cur]++; steps++;
+}
+function render() {
+  const total = Object.values(visits).reduce((a, b) => a + b, 0) || 1;
+  const max = Math.max(...Object.values(visits)) || 1;
+  for (const n of NAMES) {
+    const p = visits[n] / total;
+    barRefs[n].i.style.width = (visits[n] / max * 100) + '%';
+    barRefs[n].pct.textContent = (p * 100).toFixed(1) + '%';
+    rects[n].setAttribute('stroke-width', n === cur ? 2.5 : 1);
+    if (!NODES[n].spam) rects[n].setAttribute('stroke', n === cur ? '#3767A8' : '#CBD3DB');
+  }
+  walkerDot.setAttribute('cx', NODES[cur].x - W / 2 + 4);
+  walkerDot.setAttribute('cy', NODES[cur].y - H / 2 + 4);
+  document.getElementById('stat').textContent = steps.toLocaleString('pt-BR') + ' passos';
+}
+document.getElementById('play').onclick = e => {
+  running = !running;
+  e.target.textContent = running ? '❚❚ Pausar' : '▶ Rodar';
+  clearInterval(timer);
+  if (running) timer = setInterval(() => { step(); render(); }, 220);
+};
+document.getElementById('fast').onclick = () => { for (let i = 0; i < 1000; i++) step(); render(); };
+document.getElementById('reset').onclick = reset;
+document.getElementById('mode').onchange = reset;
+reset();
+
+// ---------- teste ----------
+document.querySelectorAll('.q').forEach(q => {
+  q.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    q.querySelectorAll('.opt').forEach(o => o.classList.remove('right', 'wrong'));
+    b.classList.add(b.dataset.ok ? 'right' : 'wrong');
+    q.classList.add('answered');
+  });
+});
+</script>
+</body>
+</html>
