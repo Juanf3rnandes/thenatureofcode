@@ -1,30 +1,27 @@
 // 01-vetores / exemplo-1.1-bola-com-vetores
 
-let x = 100;
-let y = 100;
-
-let xSpeed = 2.5;
-let ySpeed = 2;
+let position;
+let velocity;
 
 function setup() {
   createCanvas(640, 240);
+  position = createVector(100, 100);
+  velocity = createVector(1, 3, 3);
 }
 
 function draw() {
   background(255);
 
-  x = x + xSpeed;
-  y = y + ySpeed;
+  position = position.add(velocity);
 
-  if (x > width || x < 0) {
-    xSpeed = xSpeed * -1;
+  if (position.x > width || position.x < 0) {
+    velocity.x = velocity.x * -1;
   }
-
-  if (y > height || y < 0) {
-    ySpeed = ySpeed * -1;
+  if (position.y > height || position.y < 0) {
+    velocity.y = velocity.y * -1;
   }
 
   stroke(0);
   fill(127);
-  circle(x, y, 48);
+  circle(position.x, position.y, 48);
 }
